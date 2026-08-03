@@ -86,6 +86,52 @@ Route::middleware(['auth'])->group(function () {
         return redirect()->route('checkout');
     })->name('wishlist.rent');
 
+    Route::get('/cart', function () {
+        $cartItems = App\Models\Cart::where('user_id', auth()->id())->with('item.seller.user', 'item.category')->get();
+        return view('customer.cart', compact('cartItems'));
+    })->name('cart');
+
+    Route::post('/cart/{item}', function ($itemId) {
+        $item = Item::findOrFail($itemId);
+        App\Models\Cart::firstOrCreate(
+            ['user_id' => auth()->id(), 'item_id' => $itemId],
+            ['days' => 1]
+        );
+        return back()->with('success', 'Ditambahkan ke keranjang');
+    })->name('cart.add');
+
+    Route::patch('/cart/{cart}', function ($cartId) {
+        $cart = App\Models\Cart::where('user_id', auth()->id())->findOrFail($cartId);
+        $days = max(1, (int) request('days'));
+        $cart->update(['days' => $days]);
+        return back()->with('success', 'Keranjang diperbarui');
+    })->name('cart.update');
+
+    Route::delete('/cart/{cart}', function ($cartId) {
+        App\Models\Cart::where('user_id', auth()->id())->where('id', $cartId)->delete();
+        return back()->with('success', 'Dihapus dari keranjang');
+    })->name('cart.remove');
+
+    Route::post('/cart/{cart}/checkout', function ($cartId) {
+        $cart = App\Models\Cart::where('user_id', auth()->id())->with('item.seller.user')->findOrFail($cartId);
+        $item = $cart->item;
+        if ($item->stock < 1) {
+            return back()->with('error', 'Stok barang habis.');
+        }
+        session()->put('checkout', [
+            'item_id' => $item->id,
+            'item_name' => $item->name,
+            'item_image' => $item->image,
+            'item_description' => $item->description,
+            'vendor_name' => $item->seller->store_name ?? $item->seller->user->name ?? 'Vendor',
+            'days' => $cart->days,
+            'price_per_day' => $item->price_per_day,
+            'total_price' => (float) ($item->price_per_day * $cart->days),
+        ]);
+        $cart->delete();
+        return redirect()->route('checkout');
+    })->name('cart.checkout');
+
     Route::get('/checkout', function () {
         $checkout = session('checkout');
         $snapToken = session('snap_token');
@@ -422,7 +468,8 @@ foreach ($tierPlans as $tier => $plan) {
     })->name('upgrade.' . $tier . '.yearly');
 }
 
-function activateTier($sellerId, $tier) {
+if (!function_exists('activateTier')) {
+function activateTier($sellerId, $tier, $isYearly = false) {
     $tierConfig = [
         'free' => ['is_premium' => false, 'max_listings' => 10],
         'starter' => ['is_premium' => false, 'max_listings' => 25],
@@ -432,13 +479,64 @@ function activateTier($sellerId, $tier) {
     ];
 
     $config = $tierConfig[$tier] ?? $tierConfig['free'];
+    $premiumUntil = null;
+    if ($config['is_premium']) {
+        $premiumUntil = $isYearly ? now()->addYear() : now()->addMonth();
+    }
+
     Seller::where('id', $sellerId)->update([
         'tier' => $tier,
         'is_premium' => $config['is_premium'],
         'max_listings' => $config['max_listings'],
-        'premium_until' => $config['is_premium'] ? now()->addMonth() : null,
+        'premium_until' => $premiumUntil,
     ]);
 }
+}
+
+Route::middleware(['auth'])->post('/upgrade/confirm', function () {
+    $seller = auth()->user()->seller;
+    if (!$seller) {
+        return redirect('/profile')->with('error', 'Anda harus memiliki toko vendor.');
+    }
+
+    $subscription = App\Models\VendorSubscription::where('seller_id', $seller->id)
+        ->where('status', 'pending')
+        ->latest()
+        ->first();
+
+    if (!$subscription) {
+        return redirect('/profile')->with('error', 'Tidak ada transaksi yang ditemukan.');
+    }
+
+    $serverKey = config('services.midtrans.server_key');
+    if ($serverKey && $subscription->midtrans_order_id) {
+        try {
+            \Midtrans\Config::$serverKey = $serverKey;
+            \Midtrans\Config::$isProduction = config('services.midtrans.is_production', false);
+            $status = \Midtrans\Transaction::status($subscription->midtrans_order_id);
+            $transactionStatus = $status->transaction_status ?? null;
+
+            if (!in_array($transactionStatus, ['capture', 'settlement'])) {
+                return redirect('/profile')->with('error', 'Pembayaran belum berhasil. Status: ' . ($transactionStatus ?? 'unknown'));
+            }
+        } catch (\Exception $e) {
+            return redirect('/profile')->with('error', 'Gagal memverifikasi pembayaran.');
+        }
+    }
+
+    $tier = $subscription->plan;
+    $isYearly = str_contains($tier, '_yearly');
+    $baseTier = str_replace('_yearly', '', $tier);
+    $duration = $isYearly ? now()->addYear() : now()->addMonth();
+
+    $subscription->update(['status' => 'active', 'start_at' => now(), 'end_at' => $duration]);
+    activateTier($seller->id, $baseTier, $isYearly);
+
+    $tierNames = ['starter' => 'Starter', 'bronze' => 'Bronze', 'silver' => 'Silver', 'premium' => 'Premium'];
+    $tierName = $tierNames[$baseTier] ?? 'Pro';
+
+    return redirect('/profile')->with('upgrade_success', 'Selamat! Akun Anda telah di-upgrade ke ' . $tierName . '. Nikmati fitur baru Anda!');
+})->name('upgrade.confirm');
 
 Route::post('/midtrans/notification', function () {
     $notif = new \Midtrans\Notification();
@@ -469,7 +567,7 @@ Route::post('/midtrans/notification', function () {
                 'capture', 'settlement' => (function () use ($subscription, $seller, $baseTier, $isYearly) {
                     $duration = $isYearly ? now()->addYear() : now()->addMonth();
                     $subscription->update(['status' => 'active', 'start_at' => now(), 'end_at' => $duration]);
-                    activateTier($seller->id, $baseTier);
+                    activateTier($seller->id, $baseTier, $isYearly);
                 })(),
                 'pending' => $subscription->update(['status' => 'pending']),
                 'deny', 'expire', 'cancel' => $subscription->update(['status' => 'failed']),

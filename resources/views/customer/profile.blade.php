@@ -10,8 +10,13 @@
             <a href="/" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Katalog">
                 <span class="material-symbols-outlined text-on-surface-variant">storefront</span>
             </a>
-            <a href="/?tab=wishlist" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Rak Pribadi">
+            <a href="/?tab=wishlist" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative" title="Rak Pribadi">
                 <span class="material-symbols-outlined text-on-surface-variant">shopping_bag</span>
+                <span class="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 bg-secondary text-white text-[10px] rounded-full">{{ auth()->user()->wishlistItems()->count() }}</span>
+            </a>
+            <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative" title="Keranjang">
+                <span class="material-symbols-outlined text-on-surface-variant">shopping_cart</span>
+                <span class="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 bg-secondary text-white text-[10px] rounded-full">{{ auth()->user()->cartItems()->count() }}</span>
             </a>
             <a href="/profile" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Profil">
                 <span class="material-symbols-outlined text-secondary">person</span>
@@ -25,6 +30,18 @@
 </header>
 
 <main class="max-w-4xl mx-auto px-gutter py-xl">
+    @if(session('upgrade_success'))
+    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-lg py-md rounded-xl mb-lg flex items-center gap-md">
+        <span class="material-symbols-outlined text-emerald-600">check_circle</span>
+        <span class="font-body-md">{{ session('upgrade_success') }}</span>
+    </div>
+    @endif
+    @if(session('error'))
+    <div class="bg-red-50 border border-red-200 text-red-800 px-lg py-md rounded-xl mb-lg flex items-center gap-md">
+        <span class="material-symbols-outlined text-red-600">error</span>
+        <span class="font-body-md">{{ session('error') }}</span>
+    </div>
+    @endif
     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg mb-lg">
         <div class="flex flex-col md:flex-row items-center gap-lg">
             <div class="w-20 h-20 rounded-full" style="background: linear-gradient(135deg, #012d1d, #006399); display: flex; align-items: center; justify-content: center; color: white; font-size: 32px; font-weight: 800; font-family: 'Montserrat', sans-serif;">
@@ -55,16 +72,16 @@
                 @endif
                 @if(auth()->user()->seller)
                     @php $seller = auth()->user()->seller; @endphp
-                    @if(!$seller->is_premium)
+                    @if($seller->tier !== 'free')
+                    <span class="px-lg py-sm bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-label-md text-label-md flex items-center justify-center gap-sm font-semibold">
+                        <span class="material-symbols-outlined">verified</span>
+                        {{ ucfirst($seller->tier) }} Aktif
+                    </span>
+                    @else
                     <a href="/pricing" class="px-lg py-sm bg-primary text-white rounded-xl font-label-md text-label-md hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-semibold shadow-md inline-block text-center flex items-center justify-center gap-sm">
                         <span class="material-symbols-outlined">rocket_launch</span>
                         Upgrade Pro
                     </a>
-                    @else
-                    <span class="px-lg py-sm bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-label-md text-label-md flex items-center justify-center gap-sm font-semibold">
-                        <span class="material-symbols-outlined">verified</span>
-                        Premium Aktif
-                    </span>
                     @endif
                     <a href="/vendor" class="px-lg py-sm bg-primary text-white rounded-xl font-label-md text-label-md hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-semibold shadow-md inline-block text-center flex items-center justify-center gap-sm">
                         <span class="material-symbols-outlined">dashboard</span>
@@ -147,7 +164,7 @@
 </main>
 
 @auth
-@if(auth()->user()->seller)
+@if(auth()->user()->seller && auth()->user()->seller->tier === 'free')
 <x-quota-modal :used="auth()->user()->seller->items()->count()" :max="auth()->user()->seller->max_listings ?? 10" />
 @endif
 @endauth

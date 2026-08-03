@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Cart;
 use App\Models\Rental;
 use App\Models\Seller;
 use App\Models\Wishlist;
@@ -48,5 +49,10 @@ class User extends Authenticatable
     public function wishlistItems()
     {
         return $this->belongsToMany(Item::class, 'wishlists')->withTimestamps();
+    }
+
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(Cart::class);
     }
 }
