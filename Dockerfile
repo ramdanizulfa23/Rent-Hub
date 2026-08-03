@@ -57,4 +57,4 @@ RUN php artisan view:cache
 EXPOSE 80
 
 # Run migrations and start server
-CMD ["sh", "-c", "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=80"]
+CMD ["sh", "-c", "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=${PORT:-80}"]
