@@ -1,9 +1,9 @@
 [build]
   provider = "nixpacks"
-  plan = "basic"
 
 [nixpacks]
   php = { version = "8.3" }
+  nixPkgs = ["php83Packages.intl", "php83Packages.zip", "php83Packages.gd", "php83Packages.mbstring", "php83Packages.curl", "php83Packages.bcmah"]
 
 [deploy]
   startCommand = "sh start.sh"
@@ -19,3 +19,4 @@
   FILESYSTEM_DISK = "local"
   BROADCAST_CONNECTION = "log"
   COMPOSER_MEMORY_LIMIT = "-1"
+  COMPOSER_ALLOW_SUPERUSER = "1"

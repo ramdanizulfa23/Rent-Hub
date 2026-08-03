@@ -1,36 +1,37 @@
 #!/bin/bash
-
-# Railway/Render startup script
-echo "=== Running deployment setup ==="
+set -e
 
 # Generate APP_KEY if not set
-if [ -z "$APP_KEY" ]; then
-    echo "Generating APP_KEY..."
+if [ -z "$APP_KEY" ] || [ "$APP_KEY" = "base64:" ]; then
     php artisan key:generate --force
 fi
 
-# Clear all caches before build
-echo "Clearing caches..."
+# Create .env if not exists
+if [ ! -f .env ]; then
+    cp .env.example .env
+fi
+
+# Ensure APP_URL is set
+if grep -q "^APP_URL=$" .env; then
+    APP_URL="http://${PORT:-80}" sed -i "s|^APP_URL=|APP_URL=https://$APP_URL|" .env
+fi
+
+# Clear caches
 php artisan config:clear
 php artisan cache:clear
 php artisan route:clear
 php artisan view:clear
 
 # Run migrations
-echo "Running migrations..."
 php artisan migrate --force
 
 # Cache configs for performance
-echo "Caching configurations..."
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
 # Link storage
-echo "Linking storage..."
 php artisan storage:link
 
-echo "=== Setup complete, starting server ==="
-
-# Start the server
+# Start server
 exec php artisan serve --host=0.0.0.0 --port=${PORT:-8080}
