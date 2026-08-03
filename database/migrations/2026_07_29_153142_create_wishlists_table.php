@@ -1,24 +1,19 @@
 <?php
 
+// Migration create_wishlists_table deprecated: wishlist feature removed and data migrated to carts.
+// File retained for history but converted into a no-op to avoid accidental re-creation.
+
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('wishlists', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('item_id')->constrained()->cascadeOnDelete();
-            $table->timestamps();
-            $table->unique(['user_id', 'item_id']);
-        });
+        // no-op
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('wishlists');
+        // no-op
     }
 };

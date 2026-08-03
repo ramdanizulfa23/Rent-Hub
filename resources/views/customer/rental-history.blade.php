@@ -11,7 +11,7 @@
             <a href="/" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Katalog">
                 <span class="material-symbols-outlined text-on-surface-variant">storefront</span>
             </a>
-            <a href="/?tab=wishlist" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Rak Pribadi">
+            <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Keranjang">
                 <span class="material-symbols-outlined text-on-surface-variant">shopping_bag</span>
             </a>
             <a href="/profile" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Profil">
@@ -38,10 +38,10 @@
     </div>
 
     <div class="flex gap-sm mb-lg">
-        <button class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-secondary border-b-2 border-secondary transition-all cursor-pointer active:scale-[0.98]">Semua</button>
-        <button class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-on-surface-variant border-b-2 border-transparent hover:text-secondary hover:border-secondary/30 transition-all cursor-pointer active:scale-[0.98]">Sedang Disewa</button>
-        <button class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-on-surface-variant border-b-2 border-transparent hover:text-secondary hover:border-secondary/30 transition-all cursor-pointer active:scale-[0.98]">Selesai</button>
-        <button class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-on-surface-variant border-b-2 border-transparent hover:text-secondary hover:border-secondary/30 transition-all cursor-pointer active:scale-[0.98]">Dibatalkan</button>
+        <button data-filter="all" class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-secondary border-b-2 border-secondary transition-all cursor-pointer active:scale-[0.98]">Semua</button>
+        <button data-filter="confirmed" class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-on-surface-variant border-b-2 border-transparent hover:text-secondary hover:border-secondary/30 transition-all cursor-pointer active:scale-[0.98]">Sedang Disewa</button>
+        <button data-filter="completed" class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-on-surface-variant border-b-2 border-transparent hover:text-secondary hover:border-secondary/30 transition-all cursor-pointer active:scale-[0.98]">Selesai</button>
+        <button data-filter="cancelled" class="filter-tab px-lg py-sm font-label-md text-label-md font-semibold text-on-surface-variant border-b-2 border-transparent hover:text-secondary hover:border-secondary/30 transition-all cursor-pointer active:scale-[0.98]">Dibatalkan</button>
     </div>
 
     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
@@ -55,11 +55,12 @@
                         <th class="px-lg py-md font-label-md text-label-md text-on-surface-variant">Durasi</th>
                         <th class="px-lg py-md font-label-md text-label-md text-on-surface-variant">Total</th>
                         <th class="px-lg py-md font-label-md text-label-md text-on-surface-variant">Status</th>
+                        <th class="px-lg py-md font-label-md text-label-md text-on-surface-variant">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant/30">
                     @forelse($rentals as $rental)
-                    <tr class="hover:bg-surface-container transition-colors">
+                    <tr data-status="{{ $rental->status }}" class="hover:bg-surface-container transition-colors">
                         <td class="px-lg py-md">
                             <div class="flex items-center gap-md">
                                 <div class="w-12 h-12 rounded-lg overflow-hidden bg-surface-container">
@@ -86,6 +87,9 @@
                             @endphp
                             <span class="px-sm py-xs {{ $statusClass }} rounded-full font-label-sm text-label-sm">{{ ucfirst($rental->status) }}</span>
                         </td>
+                        <td class="px-lg py-md">
+                            <a href="{{ route('invoice.download', ['rental' => $rental->id]) }}" class="text-primary font-semibold">Unduh Invoice</a>
+                        </td>
                     </tr>
                     @empty
                     <tr><td colspan="6" class="px-lg py-xl text-center">
@@ -101,7 +105,7 @@
 
         <div class="md:hidden space-y-md p-md">
             @forelse($rentals as $rental)
-            <div class="bg-surface-container rounded-xl border border-outline-variant p-md space-y-sm">
+            <div data-status="{{ $rental->status }}" class="bg-surface-container rounded-xl border border-outline-variant p-md space-y-sm">
                 <div class="flex items-center gap-md">
                     <div class="w-14 h-14 rounded-lg overflow-hidden bg-surface-container-lowest flex-shrink-0">
                         <img class="w-full h-full object-cover" src="{{ $rental->item->image ?? 'https://placehold.co/400x300?text=' . urlencode($rental->item->name) }}" alt=""/>
@@ -124,6 +128,9 @@
                     <span class="px-sm py-xs {{ $statusClass }} rounded-full font-label-sm text-label-sm">{{ ucfirst($rental->status) }}</span>
                 </div>
                 <p class="font-label-md font-bold text-primary">Rp {{ number_format($rental->total_price, 0, ',', '.') }}</p>
+                <div class="mt-sm">
+                    <a href="{{ route('invoice.download', ['rental' => $rental->id]) }}" class="text-primary font-semibold">Unduh Invoice</a>
+                </div>
             </div>
             @empty
             <div class="flex flex-col items-center justify-center py-xl text-center opacity-60">
@@ -136,4 +143,41 @@
         </div>
     </div>
 </main>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    const tabs = document.querySelectorAll('.filter-tab');
+    const items = Array.from(document.querySelectorAll('[data-status]'));
+
+    function setActive(tab){
+        tabs.forEach(t=>{
+            // reset to inactive state
+            t.classList.remove('text-secondary','border-secondary');
+            t.classList.add('text-on-surface-variant','border-transparent');
+        });
+
+        // activate selected
+        tab.classList.remove('text-on-surface-variant','border-transparent');
+        tab.classList.add('text-secondary','border-secondary');
+    }
+
+    // initialize active tab (use existing marked tab or fallback to first)
+    const initial = Array.from(tabs).find(t => t.classList.contains('text-secondary')) || tabs[0];
+    if(initial) setActive(initial);
+
+    tabs.forEach(tab=>{
+        tab.addEventListener('click', function(){
+            setActive(tab);
+            const filter = tab.getAttribute('data-filter');
+            items.forEach(el=>{
+                const status = el.getAttribute('data-status');
+                if(filter === 'all' || status === filter){
+                    el.style.display = '';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
+        });
+    });
+});
+</script>
 @endsection

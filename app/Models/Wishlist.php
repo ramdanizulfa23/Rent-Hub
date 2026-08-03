@@ -1,20 +1,17 @@
 <?php
 
+// Wishlist model deprecated and removed from active codebase.
+// File retained as a harmless stub for backward compatibility. You can delete this file if you prefer a full removal.
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Deprecated: Wishlist model stub
+ */
 class Wishlist extends Model
 {
-    protected $fillable = ['user_id', 'item_id'];
-
-    public function user()
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function item()
-    {
-        return $this->belongsTo(Item::class);
-    }
+    // intentionally left empty
+    protected $fillable = [];
 }

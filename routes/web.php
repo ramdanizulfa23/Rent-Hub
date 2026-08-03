@@ -6,6 +6,11 @@ use App\Models\Rental;
 use App\Models\Seller;
 use App\Services\MidtransService;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
+use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 
 require_once base_path('vendor/midtrans/midtrans-php/Midtrans.php');
 
@@ -15,6 +20,47 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/login', [RegisterController::class, 'showLoginForm'])->name('login');
+
+// Socialite Google OAuth
+Route::get('/auth/google', function (Request $request) {
+    // store desired role in session (default customer)
+    session(['social_role' => $request->query('role', 'customer')]);
+    return Socialite::driver('google')->redirect();
+})->name('social.redirect');
+
+Route::get('/auth/google/callback', function () {
+    $googleUser = Socialite::driver('google')->stateless()->user();
+    $email = $googleUser->getEmail();
+    $name = $googleUser->getName() ?? $googleUser->getNickname() ?? $email;
+
+    $user = User::where('email', $email)->first();
+
+    if (! $user) {
+        $role = session('social_role', 'customer');
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'password' => bcrypt(Str::random(16)),
+            'role' => $role,
+            'email_verified_at' => now(),
+        ]);
+
+        if ($role === 'seller') {
+            Seller::create([
+                'user_id' => $user->id,
+                'store_name' => $user->name . "'s Store",
+                'commission_rate' => 0.10,
+                'tier' => 'free',
+            ]);
+        }
+    }
+
+    Auth::login($user);
+
+    return redirect()->intended(route('home'));
+})->name('social.callback');
+
+
 Route::post('/login', [RegisterController::class, 'login']);
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register']);
@@ -50,25 +96,35 @@ Route::middleware(['auth'])->group(function () {
         return redirect()->route('checkout');
     })->name('rental.store');
 
-    // Wishlist (Rak Pribadi) Routes
-    Route::get('/wishlist', function () {
-        $wishlistItems = auth()->user()->wishlistItems()->with('seller.user', 'category')->paginate(12);
-        return view('customer.wishlist', compact('wishlistItems'));
-    })->name('wishlist');
+Route::get('/cart', function () {
+        $cartItems = App\Models\Cart::where('user_id', auth()->id())->with('item.seller.user', 'item.category')->get();
+        return view('customer.cart', compact('cartItems'));
+    })->name('cart');
 
-    Route::post('/wishlist/{item}', function ($itemId) {
+    Route::post('/cart/{item}', function ($itemId) {
         $item = Item::findOrFail($itemId);
-        auth()->user()->wishlistItems()->syncWithoutDetaching([$itemId]);
-        return back()->with('success', 'Ditambahkan ke Rak Pribadi');
-    })->name('wishlist.add');
+        App\Models\Cart::firstOrCreate(
+            ['user_id' => auth()->id(), 'item_id' => $itemId],
+            ['days' => 1]
+        );
+        return back()->with('success', 'Ditambahkan ke keranjang');
+    })->name('cart.add');
 
-    Route::delete('/wishlist/{item}', function ($itemId) {
-        auth()->user()->wishlistItems()->detach($itemId);
-        return back()->with('success', 'Dihapus dari Rak Pribadi');
-    })->name('wishlist.remove');
+    Route::patch('/cart/{cart}', function ($cartId) {
+        $cart = App\Models\Cart::where('user_id', auth()->id())->findOrFail($cartId);
+        $days = max(1, (int) request('days'));
+        $cart->update(['days' => $days]);
+        return back()->with('success', 'Keranjang diperbarui');
+    })->name('cart.update');
 
-    Route::post('/wishlist/{item}/rent', function ($itemId) {
-        $item = Item::with('seller.user')->findOrFail($itemId);
+    Route::delete('/cart/{cart}', function ($cartId) {
+        App\Models\Cart::where('user_id', auth()->id())->where('id', $cartId)->delete();
+        return back()->with('success', 'Dihapus dari keranjang');
+    })->name('cart.remove');
+
+    Route::post('/cart/{cart}/checkout', function ($cartId) {
+        $cart = App\Models\Cart::where('user_id', auth()->id())->with('item.seller.user')->findOrFail($cartId);
+        $item = $cart->item;
         if ($item->stock < 1) {
             return back()->with('error', 'Stok barang habis.');
         }
@@ -78,13 +134,13 @@ Route::middleware(['auth'])->group(function () {
             'item_image' => $item->image,
             'item_description' => $item->description,
             'vendor_name' => $item->seller->store_name ?? $item->seller->user->name ?? 'Vendor',
-            'days' => 1,
+            'days' => $cart->days,
             'price_per_day' => $item->price_per_day,
-            'total_price' => (float) $item->price_per_day,
+            'total_price' => (float) ($item->price_per_day * $cart->days),
         ]);
-        auth()->user()->wishlistItems()->detach($itemId);
+        $cart->delete();
         return redirect()->route('checkout');
-    })->name('wishlist.rent');
+    })->name('cart.checkout');
 
     Route::get('/checkout', function () {
         $checkout = session('checkout');
@@ -234,6 +290,7 @@ Route::middleware(['auth'])->group(function () {
         $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:30',
         ];
 
         if ($user->seller) {
@@ -242,7 +299,7 @@ Route::middleware(['auth'])->group(function () {
 
         $data = request()->validate($rules);
 
-        $user->update(['name' => $data['name'], 'email' => $data['email']]);
+        $user->update(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null]);
 
         if ($user->seller && isset($data['store_name'])) {
             $user->seller->update(['store_name' => $data['store_name']]);
@@ -271,6 +328,21 @@ Route::middleware(['auth'])->group(function () {
 
         return view('customer.payment-success', compact('transactionId', 'itemName', 'duration', 'total', 'paymentMethod', 'startDate', 'endDate'));
     })->name('payment.success');
+
+    // Invoice download (PDF) for rentals
+    Route::get('/invoice/{rental}', function ($rentalId) {
+        $rental = Rental::with('item.seller.user','user','payment')->findOrFail($rentalId);
+        $user = auth()->user();
+        // allow renter or the item's seller
+        $isSellerOwner = ($user->seller && $user->seller->id === $rental->item->seller_id);
+        if ($user->id !== $rental->user_id && ! $isSellerOwner) {
+            abort(403);
+        }
+        $data = ['rental' => $rental];
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('customer.invoice', $data);
+        return $pdf->download('invoice-RENT-' . $rental->id . '.pdf');
+    })->name('invoice.download');
+
 });
 
 Route::get('/pricing', function () {
@@ -422,7 +494,8 @@ foreach ($tierPlans as $tier => $plan) {
     })->name('upgrade.' . $tier . '.yearly');
 }
 
-function activateTier($sellerId, $tier) {
+if (!function_exists('activateTier')) {
+function activateTier($sellerId, $tier, $isYearly = false) {
     $tierConfig = [
         'free' => ['is_premium' => false, 'max_listings' => 10],
         'starter' => ['is_premium' => false, 'max_listings' => 25],
@@ -432,13 +505,64 @@ function activateTier($sellerId, $tier) {
     ];
 
     $config = $tierConfig[$tier] ?? $tierConfig['free'];
+    $premiumUntil = null;
+    if ($config['is_premium']) {
+        $premiumUntil = $isYearly ? now()->addYear() : now()->addMonth();
+    }
+
     Seller::where('id', $sellerId)->update([
         'tier' => $tier,
         'is_premium' => $config['is_premium'],
         'max_listings' => $config['max_listings'],
-        'premium_until' => $config['is_premium'] ? now()->addMonth() : null,
+        'premium_until' => $premiumUntil,
     ]);
 }
+}
+
+Route::middleware(['auth'])->post('/upgrade/confirm', function () {
+    $seller = auth()->user()->seller;
+    if (!$seller) {
+        return redirect('/profile')->with('error', 'Anda harus memiliki toko vendor.');
+    }
+
+    $subscription = App\Models\VendorSubscription::where('seller_id', $seller->id)
+        ->where('status', 'pending')
+        ->latest()
+        ->first();
+
+    if (!$subscription) {
+        return redirect('/profile')->with('error', 'Tidak ada transaksi yang ditemukan.');
+    }
+
+    $serverKey = config('services.midtrans.server_key');
+    if ($serverKey && $subscription->midtrans_order_id) {
+        try {
+            \Midtrans\Config::$serverKey = $serverKey;
+            \Midtrans\Config::$isProduction = config('services.midtrans.is_production', false);
+            $status = \Midtrans\Transaction::status($subscription->midtrans_order_id);
+            $transactionStatus = $status->transaction_status ?? null;
+
+            if (!in_array($transactionStatus, ['capture', 'settlement'])) {
+                return redirect('/profile')->with('error', 'Pembayaran belum berhasil. Status: ' . ($transactionStatus ?? 'unknown'));
+            }
+        } catch (\Exception $e) {
+            return redirect('/profile')->with('error', 'Gagal memverifikasi pembayaran.');
+        }
+    }
+
+    $tier = $subscription->plan;
+    $isYearly = str_contains($tier, '_yearly');
+    $baseTier = str_replace('_yearly', '', $tier);
+    $duration = $isYearly ? now()->addYear() : now()->addMonth();
+
+    $subscription->update(['status' => 'active', 'start_at' => now(), 'end_at' => $duration]);
+    activateTier($seller->id, $baseTier, $isYearly);
+
+    $tierNames = ['starter' => 'Starter', 'bronze' => 'Bronze', 'silver' => 'Silver', 'premium' => 'Premium'];
+    $tierName = $tierNames[$baseTier] ?? 'Pro';
+
+    return redirect('/profile')->with('upgrade_success', 'Selamat! Akun Anda telah di-upgrade ke ' . $tierName . '. Nikmati fitur baru Anda!');
+})->name('upgrade.confirm');
 
 Route::post('/midtrans/notification', function () {
     $notif = new \Midtrans\Notification();
@@ -469,7 +593,7 @@ Route::post('/midtrans/notification', function () {
                 'capture', 'settlement' => (function () use ($subscription, $seller, $baseTier, $isYearly) {
                     $duration = $isYearly ? now()->addYear() : now()->addMonth();
                     $subscription->update(['status' => 'active', 'start_at' => now(), 'end_at' => $duration]);
-                    activateTier($seller->id, $baseTier);
+                    activateTier($seller->id, $baseTier, $isYearly);
                 })(),
                 'pending' => $subscription->update(['status' => 'pending']),
                 'deny', 'expire', 'cancel' => $subscription->update(['status' => 'failed']),

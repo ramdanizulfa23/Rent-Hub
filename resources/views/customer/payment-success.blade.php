@@ -10,7 +10,7 @@
             <a href="/" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Katalog">
                 <span class="material-symbols-outlined text-on-surface-variant">storefront</span>
             </a>
-            <a href="/?tab=wishlist" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Rak Pribadi">
+            <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Keranjang">
                 <span class="material-symbols-outlined text-on-surface-variant">shopping_bag</span>
             </a>
             @auth
@@ -87,10 +87,16 @@
             <span class="material-symbols-outlined">storefront</span>
             Kembali ke Katalog
         </a>
-        <a href="/pricing" class="flex-1 sm:w-auto py-md px-xl border-2 border-gray-300 text-gray-700 font-label-md text-label-md rounded-xl hover:bg-gray-50 hover:border-gray-400 transition-all cursor-pointer text-center flex items-center justify-center gap-sm">
+        <a href="/rental-history" class="flex-1 sm:w-auto py-md px-xl border-2 border-gray-300 text-gray-700 font-label-md text-label-md rounded-xl hover:bg-gray-50 hover:border-gray-400 transition-all cursor-pointer text-center flex items-center justify-center gap-sm">
             <span class="material-symbols-outlined">update</span>
             Cek Status Pembayaran
         </a>
+        @if(session('rental_id'))
+        <a href="{{ route('invoice.download', ['rental' => session('rental_id')]) }}" class="flex-1 sm:w-auto py-md px-xl bg-white text-primary font-label-md text-label-md rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all cursor-pointer text-center flex items-center justify-center gap-sm border-2">
+            <span class="material-symbols-outlined">download</span>
+            Unduh Invoice
+        </a>
+        @endif
     </div>
 
     <p class="text-center font-label-sm text-label-sm text-on-surface-variant mt-xl">

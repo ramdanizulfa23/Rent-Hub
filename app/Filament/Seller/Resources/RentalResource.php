@@ -123,7 +123,85 @@ protected static ?int $navigationSort = 2;
                         "cancelled" => "Dibatalkan",
                     ]),
             ])
-->actions([
+            ->headerActions([
+                Tables\Actions\Action::make('export_csv')
+                    ->label('Export CSV')
+                    ->form([
+                        Forms\Components\DatePicker::make('start_date')
+                            ->label('Start Date'),
+                        Forms\Components\DatePicker::make('end_date')
+                            ->label('End Date'),
+                    ])
+                    ->action(function (array $data) {
+                        $sellerId = auth()->user()?->seller?->id;
+
+                        $query = \App\Models\Rental::with(['item.seller.user', 'user', 'item.category'])
+                            ->whereHas('item', fn ($q) => $q->where('seller_id', $sellerId));
+
+                        if (!empty($data['start_date']) && !empty($data['end_date'])) {
+                            $query->whereBetween('start_date', [
+                                $data['start_date']->startOfDay()->toDateTimeString(),
+                                $data['end_date']->endOfDay()->toDateTimeString(),
+                            ]);
+                        } elseif (!empty($data['start_date'])) {
+                            $query->where('start_date', '>=', $data['start_date']->startOfDay()->toDateTimeString());
+                        } elseif (!empty($data['end_date'])) {
+                            $query->where('start_date', '<=', $data['end_date']->endOfDay()->toDateTimeString());
+                        }
+
+                        $rows = $query->orderBy('start_date', 'desc')->get();
+
+                        $filename = 'rentals_export_' . now()->format('Ymd_His') . '.csv';
+
+                        $callback = function () use ($rows) {
+                            $handle = fopen('php://output', 'w');
+                            fputcsv($handle, [
+                                'ID',
+                                'Item',
+                                'Vendor',
+                                'Renter',
+                                'Renter Email',
+                                'Category',
+                                'Start Date',
+                                'End Date',
+                                'Duration (days)',
+                                'Total',
+                                'Payment Method',
+                                'Status',
+                                'Payment Status',
+                                'Late Fee',
+                            ]);
+
+                            foreach ($rows as $r) {
+                                $vendorName = $r->item->seller->store_name ?? ($r->item->seller->user->name ?? '');
+                                $category = $r->item->category->name ?? '';
+                                $duration = $r->start_date && $r->end_date ? $r->start_date->diffInDays($r->end_date) : ($r->getDurationDaysAttribute() ?? 1);
+
+                                fputcsv($handle, [
+                                    $r->id,
+                                    $r->item->name ?? '',
+                                    $vendorName,
+                                    $r->user->name ?? '',
+                                    $r->user->email ?? '',
+                                    $category,
+                                    $r->start_date?->format('Y-m-d') ?? '',
+                                    $r->end_date?->format('Y-m-d') ?? '',
+                                    $duration,
+                                    $r->total_price,
+                                    $r->payment_method ?? '',
+                                    $r->status,
+                                    $r->payment_status,
+                                    $r->late_fee ?? 0,
+                                ]);
+                            }
+
+                            fclose($handle);
+                        };
+
+                        return response()->streamDownload($callback, $filename, ['Content-Type' => 'text/csv']);
+                    })
+            ])
+            ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('return')

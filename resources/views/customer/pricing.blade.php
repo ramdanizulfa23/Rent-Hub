@@ -26,8 +26,13 @@
             <a href="/" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Katalog">
                 <span class="material-symbols-outlined text-on-surface-variant">storefront</span>
             </a>
-            <a href="/?tab=wishlist" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Rak Pribadi">
+            <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative" title="Keranjang">
                 <span class="material-symbols-outlined text-on-surface-variant">shopping_bag</span>
+                <span class="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 bg-secondary text-white text-[10px] rounded-full">{{ auth()->user()->cartItems()->count() }}</span>
+            </a>
+            <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative" title="Keranjang">
+                <span class="material-symbols-outlined text-on-surface-variant">shopping_cart</span>
+                <span class="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 bg-secondary text-white text-[10px] rounded-full">{{ auth()->user()->cartItems()->count() }}</span>
             </a>
             <a href="/profile" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Profil">
                 <span class="material-symbols-outlined text-on-surface-variant">person</span>
@@ -384,7 +389,16 @@
 <script>
     snap.pay('{{ $snapToken }}', {
         onSuccess: function() {
-            window.location.href = '/pricing?upgrade=success';
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/upgrade/confirm';
+            var csrf = document.createElement('input');
+            csrf.type = 'hidden';
+            csrf.name = '_token';
+            csrf.value = '{{ csrf_token() }}';
+            form.appendChild(csrf);
+            document.body.appendChild(form);
+            form.submit();
         },
         onPending: function() {
             window.location.href = '/pricing?upgrade=pending';
@@ -400,10 +414,10 @@
 @endif
 <script>
     const tierPrices = {
-        starter: { monthly: 99000, yearly: 950000 },
-        bronze: { monthly: 199000, yearly: 1910000 },
-        silver: { monthly: 399000, yearly: 3830000 },
-        premium: { monthly: 699000, yearly: 6710000 },
+        starter: { monthly: 49000, yearly: 470000 },
+        bronze: { monthly: 99000, yearly: 950000 },
+        silver: { monthly: 199000, yearly: 1910000 },
+        premium: { monthly: 399000, yearly: 3830000 },
     };
 
     function toggleBilling() {
