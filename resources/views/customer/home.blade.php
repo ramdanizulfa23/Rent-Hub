@@ -63,7 +63,12 @@
                         <div class="relative h-48 w-full" onclick="openDetail('{{ $item->id }}', '{{ $item->name }}', {{ $item->price_per_day }}, '{{ $item->description }}', '{{ $item->image ?? '' }}')">
                             <img alt="{{ $item->name }}" class="w-full h-full object-cover" src="{{ $item->image ?? 'https://placehold.co/400x300?text=' . urlencode($item->name) }}"/>
                             <div class="absolute top-sm right-sm bg-white/80 p-1 rounded-full shadow-sm">
-                                <span class="material-symbols-outlined text-on-surface-variant text-base cursor-pointer hover:text-error transition-colors">favorite</span>
+                                <form method="POST" action="{{ route('wishlist.add', $item->id) }}" class="inline" onclick="event.stopPropagation()">
+                                    @csrf
+                                    <button type="submit" class="p-1 text-on-surface-variant hover:text-error transition-colors" title="Tambah ke Rak Pribadi" aria-label="Tambah ke Rak Pribadi">
+                                        <span class="material-symbols-outlined text-base">{{ auth()->check() && auth()->user()->wishlistItems()->where('item_id', $item->id)->exists() ? 'favorite' : 'favorite_border' }}</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                         <div class="p-md flex flex-col flex-1">

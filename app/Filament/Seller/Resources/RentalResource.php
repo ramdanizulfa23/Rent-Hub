@@ -123,9 +123,37 @@ protected static ?int $navigationSort = 2;
                         "cancelled" => "Dibatalkan",
                     ]),
             ])
-            ->actions([
+->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('return')
+                    ->label('Tandai Dikembalikan')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('success')
+                    ->form([
+                        Forms\Components\Select::make('return_condition')
+                            ->label('Kondisi Barang')
+                            ->options([
+                                'good' => 'Baik',
+                                'damaged' => 'Rusak',
+                                'lost' => 'Hilang',
+                            ])
+                            ->required(),
+                        Forms\Components\TextInput::make('late_fee')
+                            ->label('Denda Keterlambatan (Rp)')
+                            ->numeric()
+                            ->default(0)
+                            ->prefix('Rp'),
+                    ])
+                    ->action(function (array $data, Rental $record): void {
+                        $record->update([
+                            'status' => 'completed',
+                            'returned_at' => now(),
+                            'return_condition' => $data['return_condition'],
+                            'late_fee' => $data['late_fee'] ?? 0,
+                        ]);
+                    })
+                    ->requiresConfirmation(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

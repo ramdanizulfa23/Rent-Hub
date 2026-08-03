@@ -47,6 +47,12 @@
             </div>
             <div class="flex flex-col gap-sm">
                 <a href="/profile/edit" class="px-lg py-sm border-2 border-outline-variant rounded-xl font-label-md text-label-md hover:bg-surface-container hover:border-secondary active:scale-[0.98] transition-all cursor-pointer font-semibold inline-block text-center">Edit Profil</a>
+                @if(auth()->user()->role === 'admin')
+                    <a href="/admin" class="px-lg py-sm bg-[#00160c] text-white rounded-xl font-label-md text-label-md hover:bg-[#002a18] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer font-semibold shadow-md inline-block text-center flex items-center justify-center gap-sm">
+                        <span class="material-symbols-outlined">admin_panel_settings</span>
+                        Buka Admin Panel
+                    </a>
+                @endif
                 @if(auth()->user()->seller)
                     @php $seller = auth()->user()->seller; @endphp
                     @if(!$seller->is_premium)

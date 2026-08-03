@@ -12,10 +12,11 @@ class VendorSeeder extends Seeder
 {
     public function run(): void
     {
-        // Vendor 1 — make premium
+        // Vendor 1 — premium tier
         $vendor1 = User::where('email', 'vendor@renthub.com')->first();
         if ($vendor1 && $vendor1->seller) {
             $vendor1->seller->update([
+                'tier' => 'premium',
                 'is_premium' => true,
                 'max_listings' => 9999,
                 'premium_until' => now()->addYear(),
@@ -28,6 +29,21 @@ class VendorSeeder extends Seeder
             [
                 'name' => 'Vendor 2',
                 'password' => bcrypt('password'),
+                'role' => 'seller',
+                'email_verified_at' => now(),
+            ]
+        );
+
+        $vendor2 = Seller::firstOrCreate(
+            ['user_id' => $vendor2User->id],
+            [
+                'store_name' => 'Toko Vendor Dua',
+                'commission_rate' => 0.10,
+                'tier' => 'free',
+                'max_listings' => 10,
+                'is_premium' => false,
+            ]
+        );
                 'role' => 'seller',
                 'email_verified_at' => now(),
             ]

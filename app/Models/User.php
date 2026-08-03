@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Rental;
 use App\Models\Seller;
+use App\Models\Wishlist;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -37,5 +38,15 @@ class User extends Authenticatable
     public function rentals(): HasMany
     {
         return $this->hasMany(Rental::class);
+    }
+
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    public function wishlistItems()
+    {
+        return $this->belongsToMany(Item::class, 'wishlists')->withTimestamps();
     }
 }

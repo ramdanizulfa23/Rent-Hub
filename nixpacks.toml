@@ -1,0 +1,21 @@
+[build]
+  provider = "nixpacks"
+  plan = "basic"
+
+[nixpacks]
+  php = { version = "8.3" }
+
+[deploy]
+  startCommand = "sh start.sh"
+
+[env]
+  APP_ENV = "production"
+  APP_DEBUG = "false"
+  DB_CONNECTION = "sqlite"
+  SESSION_DRIVER = "database"
+  CACHE_STORE = "database"
+  QUEUE_CONNECTION = "database"
+  MAIL_MAILER = "log"
+  FILESYSTEM_DISK = "local"
+  BROADCAST_CONNECTION = "log"
+  COMPOSER_MEMORY_LIMIT = "-1"

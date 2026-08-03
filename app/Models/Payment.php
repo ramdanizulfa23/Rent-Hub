@@ -16,10 +16,15 @@ class Payment extends Model
         'status',
         'method',
         'transaction_id',
+        'midtrans_transaction_id',
+        'midtrans_order_id',
+        'midtrans_response',
+        'paid_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'paid_at' => 'datetime',
     ];
 
     public function rental(): BelongsTo

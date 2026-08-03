@@ -20,6 +20,7 @@ class Seller extends Model
         'max_listings',
         'is_premium',
         'premium_until',
+        'tier',
     ];
 
     protected $casts = [
@@ -27,6 +28,26 @@ class Seller extends Model
         'premium_until' => 'datetime',
         'commission_rate' => 'decimal:2',
     ];
+
+    public function getMaxListingsAttribute(): int
+    {
+        $tier = $this->tier ?? 'free';
+
+        return match ($tier) {
+            'free' => 10,
+            'starter' => 25,
+            'bronze' => 50,
+            'silver', 'premium' => 9999,
+            default => 10,
+        };
+    }
+
+    public function getIsPremiumAttribute(): bool
+    {
+        $tier = $this->tier ?? 'free';
+
+        return in_array($tier, ['silver', 'premium']);
+    }
 
     public function user(): BelongsTo
     {

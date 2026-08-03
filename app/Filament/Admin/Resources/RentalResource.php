@@ -56,7 +56,7 @@ Forms\Components\DatePicker::make("rental_start")
                     ->required()
                     ->numeric()
                     ->prefix("Rp"),
-                Forms\Components\Select::make("status")
+Forms\Components\Select::make("status")
                     ->label("Status")
                     ->options([
                         "pending" => "Menunggu",
@@ -66,14 +66,30 @@ Forms\Components\DatePicker::make("rental_start")
                     ])
                     ->required()
                     ->default("pending"),
+                Forms\Components\DateTimePicker::make("returned_at")
+                    ->label("Tanggal Dikembalikan")
+                    ->nullable(),
+                Forms\Components\Select::make("return_condition")
+                    ->label("Kondisi Barang")
+                    ->options([
+                        "good" => "Baik",
+                        "damaged" => "Rusak",
+                        "lost" => "Hilang",
+                    ])
+                    ->nullable(),
+                Forms\Components\TextInput::make("late_fee")
+                    ->label("Denda Keterlambatan (Rp)")
+                    ->numeric()
+                    ->default(0)
+                    ->prefix("Rp"),
                 Forms\Components\Select::make("payment_method")
                     ->label("Metode Pembayaran")
                     ->options([
-                        "midtrans" => "Midtrans",
                         "bank_transfer" => "Transfer Bank",
-                        "cash" => "Tunai",
+                        "e_wallet" => "E-Wallet",
+                        "credit_card" => "Kartu Kredit",
                     ])
-                    ->default("midtrans"),
+                    ->nullable(),
             ])
             ->columns(2);
     }
@@ -128,7 +144,34 @@ public static function table(Table $table): Table
 ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\Action::make('return')
+                    ->label('Tandai Dikembalikan')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('success')
+                    ->form([
+                        Forms\Components\Select::make('return_condition')
+                            ->label('Kondisi Barang')
+                            ->options([
+                                'good' => 'Baik',
+                                'damaged' => 'Rusak',
+                                'lost' => 'Hilang',
+                            ])
+                            ->required(),
+                        Forms\Components\TextInput::make('late_fee')
+                            ->label('Denda Keterlambatan (Rp)')
+                            ->numeric()
+                            ->default(0)
+                            ->prefix('Rp'),
+                    ])
+                    ->action(function (array $data, Rental $record): void {
+                        $record->update([
+                            'status' => 'completed',
+                            'returned_at' => now(),
+                            'return_condition' => $data['return_condition'],
+                            'late_fee' => $data['late_fee'] ?? 0,
+                        ]);
+                    })
+                    ->requiresConfirmation(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

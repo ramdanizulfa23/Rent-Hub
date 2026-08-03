@@ -29,18 +29,23 @@ class SellerPanelProvider extends \Filament\PanelProvider
         }
 
         $seller = $user->seller;
-        $isPremium = $seller && $seller->is_premium;
+        if (! $seller) {
+            return '';
+        }
+
+        $tier = $seller->tier ?? 'free';
+        $isPremium = in_array($tier, ['silver', 'premium']);
 
         if ($isPremium) {
             return '<div class="p-3 mx-3 mb-3 rounded-lg bg-emerald-50 border border-emerald-200 text-center">'
                 .'<span class="material-symbols-outlined text-emerald-600 text-xl align-middle" style="font-variation-settings: \'FILL\' 1;">verified</span>'
-                .' <span class="text-sm font-semibold text-emerald-700">Premium Aktif</span>'
+                .' <span class="text-sm font-semibold text-emerald-700">' . ucfirst($tier) . ' Aktif</span>'
                 .'</div>';
         }
 
         return '<a href="/pricing" class="fi-sidebar-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50 transition-colors mx-3 mb-3 cursor-pointer">'
             .'<span class="material-symbols-outlined text-lg" style="font-variation-settings: \'FILL\' 1;">rocket_launch</span>'
-            .'Upgrade Pro'
+            .'Upgrade ke Pro'
             .'</a>';
     }
 
@@ -52,14 +57,19 @@ class SellerPanelProvider extends \Filament\PanelProvider
         }
 
         $seller = $user->seller;
-        $isPremium = $seller && $seller->is_premium;
+        if (! $seller) {
+            return '';
+        }
+
+        $tier = $seller->tier ?? 'free';
+        $isPremium = in_array($tier, ['silver', 'premium']);
 
         $html = '<div class="flex items-center gap-2">';
 
         if ($isPremium) {
             $html .= '<span class="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-emerald-700 bg-emerald-100 border border-emerald-200">'
                 .'<span class="material-symbols-outlined text-lg" style="font-variation-settings: \'FILL\' 1;">verified</span>'
-                .'Premium Aktif'
+                .ucfirst($tier)
                 .'</span>';
         } else {
             $html .= '<a href="/pricing" class="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 transition-colors cursor-pointer">'

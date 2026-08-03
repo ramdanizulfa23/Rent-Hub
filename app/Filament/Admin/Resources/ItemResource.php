@@ -59,7 +59,7 @@ class ItemResource extends Resource
                     ->required()
                     ->numeric()
                     ->default(1),
-                Forms\Components\FileUpload::make('image_url')
+                Forms\Components\FileUpload::make('image')
                     ->label('Foto Barang')
                     ->image()
                     ->directory('items')
@@ -74,7 +74,7 @@ class ItemResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\ImageColumn::make('image_url')
+                Tables\Columns\ImageColumn::make('image')
                     ->label('Gambar')
                     ->size(60)
                     ->rounded(),

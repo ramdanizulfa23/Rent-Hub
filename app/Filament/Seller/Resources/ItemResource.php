@@ -61,7 +61,7 @@ protected static ?string $modelLabel = "Produk";
                     ->required()
                     ->numeric()
                     ->default(1),
-Forms\Components\FileUpload::make('image_url')
+Forms\Components\FileUpload::make('image')
                     ->label('Foto Barang')
                     ->image()
                     ->directory('items')
@@ -77,7 +77,7 @@ Forms\Components\FileUpload::make('image_url')
     {
         return $table
             ->columns([
-                Tables\Columns\ImageColumn::make("image_url")
+Tables\Columns\ImageColumn::make("image")
                     ->label("Gambar")
                     ->size(60)
                     ->rounded(),

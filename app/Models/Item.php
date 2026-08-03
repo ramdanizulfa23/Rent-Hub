@@ -21,6 +21,7 @@ class Item extends Model
         'image',
         'price_per_day',
         'stock',
+        'is_available',
         'status',
         'is_approved',
     ];

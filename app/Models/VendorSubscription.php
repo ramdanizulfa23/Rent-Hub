@@ -30,4 +30,17 @@ class VendorSubscription extends Model
     {
         return $this->belongsTo(Seller::class);
     }
+
+    public function getTierAttribute(): string
+    {
+        $plan = $this->plan;
+
+        return match (true) {
+            str_contains($plan, 'premium') => 'premium',
+            str_contains($plan, 'silver') => 'silver',
+            str_contains($plan, 'bronze') => 'bronze',
+            str_contains($plan, 'starter') => 'starter',
+            default => 'free',
+        };
+    }
 }
