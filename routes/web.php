@@ -6,6 +6,11 @@ use App\Models\Rental;
 use App\Models\Seller;
 use App\Services\MidtransService;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
+use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 
 require_once base_path('vendor/midtrans/midtrans-php/Midtrans.php');
 
@@ -15,6 +20,47 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/login', [RegisterController::class, 'showLoginForm'])->name('login');
+
+// Socialite Google OAuth
+Route::get('/auth/google', function (Request $request) {
+    // store desired role in session (default customer)
+    session(['social_role' => $request->query('role', 'customer')]);
+    return Socialite::driver('google')->redirect();
+})->name('social.redirect');
+
+Route::get('/auth/google/callback', function () {
+    $googleUser = Socialite::driver('google')->stateless()->user();
+    $email = $googleUser->getEmail();
+    $name = $googleUser->getName() ?? $googleUser->getNickname() ?? $email;
+
+    $user = User::where('email', $email)->first();
+
+    if (! $user) {
+        $role = session('social_role', 'customer');
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'password' => bcrypt(Str::random(16)),
+            'role' => $role,
+            'email_verified_at' => now(),
+        ]);
+
+        if ($role === 'seller') {
+            Seller::create([
+                'user_id' => $user->id,
+                'store_name' => $user->name . "'s Store",
+                'commission_rate' => 0.10,
+                'tier' => 'free',
+            ]);
+        }
+    }
+
+    Auth::login($user);
+
+    return redirect()->intended(route('home'));
+})->name('social.callback');
+
+
 Route::post('/login', [RegisterController::class, 'login']);
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register']);
@@ -50,43 +96,7 @@ Route::middleware(['auth'])->group(function () {
         return redirect()->route('checkout');
     })->name('rental.store');
 
-    // Wishlist (Rak Pribadi) Routes
-    Route::get('/wishlist', function () {
-        $wishlistItems = auth()->user()->wishlistItems()->with('seller.user', 'category')->paginate(12);
-        return view('customer.wishlist', compact('wishlistItems'));
-    })->name('wishlist');
-
-    Route::post('/wishlist/{item}', function ($itemId) {
-        $item = Item::findOrFail($itemId);
-        auth()->user()->wishlistItems()->syncWithoutDetaching([$itemId]);
-        return back()->with('success', 'Ditambahkan ke Rak Pribadi');
-    })->name('wishlist.add');
-
-    Route::delete('/wishlist/{item}', function ($itemId) {
-        auth()->user()->wishlistItems()->detach($itemId);
-        return back()->with('success', 'Dihapus dari Rak Pribadi');
-    })->name('wishlist.remove');
-
-    Route::post('/wishlist/{item}/rent', function ($itemId) {
-        $item = Item::with('seller.user')->findOrFail($itemId);
-        if ($item->stock < 1) {
-            return back()->with('error', 'Stok barang habis.');
-        }
-        session()->put('checkout', [
-            'item_id' => $item->id,
-            'item_name' => $item->name,
-            'item_image' => $item->image,
-            'item_description' => $item->description,
-            'vendor_name' => $item->seller->store_name ?? $item->seller->user->name ?? 'Vendor',
-            'days' => 1,
-            'price_per_day' => $item->price_per_day,
-            'total_price' => (float) $item->price_per_day,
-        ]);
-        auth()->user()->wishlistItems()->detach($itemId);
-        return redirect()->route('checkout');
-    })->name('wishlist.rent');
-
-    Route::get('/cart', function () {
+Route::get('/cart', function () {
         $cartItems = App\Models\Cart::where('user_id', auth()->id())->with('item.seller.user', 'item.category')->get();
         return view('customer.cart', compact('cartItems'));
     })->name('cart');
@@ -280,6 +290,7 @@ Route::middleware(['auth'])->group(function () {
         $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:30',
         ];
 
         if ($user->seller) {
@@ -288,7 +299,7 @@ Route::middleware(['auth'])->group(function () {
 
         $data = request()->validate($rules);
 
-        $user->update(['name' => $data['name'], 'email' => $data['email']]);
+        $user->update(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null]);
 
         if ($user->seller && isset($data['store_name'])) {
             $user->seller->update(['store_name' => $data['store_name']]);
@@ -317,6 +328,21 @@ Route::middleware(['auth'])->group(function () {
 
         return view('customer.payment-success', compact('transactionId', 'itemName', 'duration', 'total', 'paymentMethod', 'startDate', 'endDate'));
     })->name('payment.success');
+
+    // Invoice download (PDF) for rentals
+    Route::get('/invoice/{rental}', function ($rentalId) {
+        $rental = Rental::with('item.seller.user','user','payment')->findOrFail($rentalId);
+        $user = auth()->user();
+        // allow renter or the item's seller
+        $isSellerOwner = ($user->seller && $user->seller->id === $rental->item->seller_id);
+        if ($user->id !== $rental->user_id && ! $isSellerOwner) {
+            abort(403);
+        }
+        $data = ['rental' => $rental];
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('customer.invoice', $data);
+        return $pdf->download('invoice-RENT-' . $rental->id . '.pdf');
+    })->name('invoice.download');
+
 });
 
 Route::get('/pricing', function () {

@@ -10,7 +10,7 @@
             <a href="/" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Katalog">
                 <span class="material-symbols-outlined text-on-surface-variant">storefront</span>
             </a>
-            <a href="/?tab=wishlist" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Rak Pribadi">
+            <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Keranjang">
                 <span class="material-symbols-outlined text-on-surface-variant">shopping_bag</span>
             </a>
             <a href="/profile" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all" title="Profil">
@@ -51,6 +51,12 @@
                     <label class="font-label-md text-label-md text-on-surface" for="email">Email</label>
                     <input class="w-full px-md py-md bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md focus:outline-none focus:ring-2 focus:ring-secondary/20 focus:border-secondary transition-all" id="email" name="email" type="email" value="{{ old('email', auth()->user()->email) }}" required/>
                     @error('email')<p class="text-error text-label-sm mt-xs">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="space-y-xs">
+                    <label class="font-label-md text-label-md text-on-surface" for="phone">No. Telepon (WhatsApp)</label>
+                    <input class="w-full px-md py-md bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md focus:outline-none focus:ring-2 focus:ring-secondary/20 focus:border-secondary transition-all" id="phone" name="phone" type="text" value="{{ old('phone', auth()->user()->phone) }}" />
+                    @error('phone')<p class="text-error text-label-sm mt-xs">{{ $message }}</p>@enderror
                 </div>
 
                 @if(auth()->user()->seller)

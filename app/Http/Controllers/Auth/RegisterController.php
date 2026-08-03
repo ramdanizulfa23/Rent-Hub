@@ -44,6 +44,7 @@ class RegisterController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', 'in:customer,seller'],
+            'phone' => ['nullable', 'string', 'max:30'],
         ]);
 
         $user = User::create([
@@ -51,6 +52,7 @@ class RegisterController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
+            'phone' => $validated['phone'] ?? null,
         ]);
 
         event(new Registered($user));

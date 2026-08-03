@@ -13,6 +13,8 @@
         <p class="font-body-md text-body-md text-on-surface-variant">Mohon tunggu, Anda akan diarahkan ke halaman pembayaran.</p>
     </div>
 </div>
+@endif
+
 @if(isset($checkout))
 <header class="sticky top-0 w-full z-50 bg-surface shadow-sm h-16 border-b border-outline-variant">
     <div class="flex justify-between items-center h-full px-gutter max-w-7xl mx-auto">
@@ -104,7 +106,7 @@
             <section class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant" style="box-shadow: 0px 4px 12px rgba(1, 45, 29, 0.05);">
                 <div class="space-y-md">
                     <label class="relative flex items-center p-md border-2 border-outline-variant rounded-lg cursor-pointer hover:border-primary transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/10">
-                        <input checked class="hidden peer" name="payment" type="radio"/>
+                        <input checked value="bank_transfer" class="hidden peer" name="payment" type="radio"/>
                         <span class="material-symbols-outlined text-primary mr-md">account_balance</span>
                         <div class="flex-1">
                             <p class="font-label-md text-label-md">Transfer Bank / Virtual Account</p>
@@ -113,7 +115,7 @@
                         <span class="material-symbols-outlined text-outline-variant peer-checked:text-primary">check_circle</span>
                     </label>
                     <label class="relative flex items-center p-md border-2 border-outline-variant rounded-lg cursor-pointer hover:border-primary transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/10">
-                        <input class="hidden peer" name="payment" type="radio"/>
+                        <input value="e_wallet" class="hidden peer" name="payment" type="radio"/>
                         <span class="material-symbols-outlined text-primary mr-md">account_balance_wallet</span>
                         <div class="flex-1">
                             <p class="font-label-md text-label-md">E-Wallet (OVO / GoPay / Dana)</p>
@@ -122,7 +124,7 @@
                         <span class="material-symbols-outlined text-outline-variant peer-checked:text-primary">check_circle</span>
                     </label>
                     <label class="relative flex items-center p-md border-2 border-outline-variant rounded-lg cursor-pointer hover:border-primary transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/10">
-                        <input class="hidden peer" name="payment" type="radio"/>
+                        <input value="credit_card" class="hidden peer" name="payment" type="radio"/>
                         <span class="material-symbols-outlined text-primary mr-md">credit_card</span>
                         <div class="flex-1">
                             <p class="font-label-md text-label-md">Kartu Kredit / Debit</p>

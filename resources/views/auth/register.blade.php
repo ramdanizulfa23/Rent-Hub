@@ -69,6 +69,15 @@
                     @error('email')<p class="text-error text-label-sm mt-xs">{{ $message }}</p>@enderror
                 </div>
 
+                <div class="space-y-base">
+                    <label class="font-label-md text-label-md text-on-surface-variant" for="phone">No. Telepon (WhatsApp)</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline-variant">phone</span>
+                        <input class="w-full pl-[48px] pr-md py-sm bg-surface-container-lowest border border-outline-variant rounded-lg focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-all font-body-md text-body-md" id="phone" name="phone" placeholder="+62812xxxx" type="text"/>
+                    </div>
+                    @error('phone')<p class="text-error text-label-sm mt-xs">{{ $message }}</p>@enderror
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
                     <div class="space-y-base">
                         <label class="font-label-md text-label-md text-on-surface-variant" for="password">Kata Sandi</label>
@@ -104,10 +113,10 @@
             </div>
 
             <div class="flex gap-md">
-                <button class="flex-1 border border-outline-variant rounded-lg py-sm flex items-center justify-center gap-sm hover:bg-surface-container-low hover:border-secondary active:scale-[0.98] transition-all cursor-pointer font-label-md text-label-md" type="button">
+                <a href="/auth/google" class="flex-1 border border-outline-variant rounded-lg py-sm flex items-center justify-center gap-sm hover:bg-surface-container-low hover:border-secondary active:scale-[0.98] transition-all cursor-pointer font-label-md text-label-md">
                     <img alt="Google" class="w-5 h-5" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAY0zT5qw9NU6-1jyK6Ss7E7SKeaB0EA71dmQBgG7Rt_pQR3_nYwRgbyIDTJ7PZobXCkyxMunomA-cnqWFd_w5Lrobu2yeJJliZex9po70tEH-u09Wu0fHdcWcz4fZxhBH7zDBGi1floScOKkL-6Xxh6iZPxzFrjyB_rpfVuDBk8jbAt30qqrJ7JEx4kzwFGTNEPCKQfqeyuhlq7zs27ZQYDO7tE5Wq8KaJuWIGcrek2RsDRnewIXGIfBKPh-hVWTT45bHtPDc7ojk"/>
                     <span>Google</span>
-                </button>
+                </a>
             </div>
 
             <p class="mt-xl text-center font-body-md text-body-md text-on-surface-variant">

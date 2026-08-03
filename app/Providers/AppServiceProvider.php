@@ -15,6 +15,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Item::observe(\App\Observers\ItemObserver::class);
+        // Register Rental observer to send notifications on status changes
+        \App\Models\Rental::observe(\App\Observers\RentalObserver::class);
 
         $this->app->booted(function () {
             $schedule = $this->app->make(\Illuminate\Console\Scheduling\Schedule::class);

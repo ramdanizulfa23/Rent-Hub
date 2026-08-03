@@ -63,10 +63,10 @@
                 </div>
             </div>
 
-            <button class="w-full flex items-center justify-center gap-md py-md border-2 border-outline-variant rounded-lg hover:bg-surface-container-low hover:border-secondary active:scale-[0.98] transition-all cursor-pointer" type="button">
+            <a href="/auth/google" class="w-full flex items-center justify-center gap-md py-md border-2 border-outline-variant rounded-lg hover:bg-surface-container-low hover:border-secondary active:scale-[0.98] transition-all cursor-pointer" >
                 <div class="w-6 h-6 bg-no-repeat bg-contain" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAbrho7OXockxFt5wPCuELKJq8-9FbWabVx4VFUXgae4Zc7HP3613GckvHuythKRU-EWlyqC777RquRM54XY-ilxP6cj4NGzGlmHHjzARflG1s7vdWNbjXfYarXDi-5dreEAr7xT27X_pguQVpMRyc88OXkSevRVY3cg-7FBuxLPhfa53BVn75_fEb2xuN_Ars_tC9hTd9Ru4l2g0KhKIe-vnaYUTiWi0I_3eqojiJ1wvQuJBJbjoXN6ArpqoOZWSpHd2UDIWmR-Jc')"></div>
                 <span class="font-label-md text-label-md text-on-surface">Masuk dengan Google</span>
-            </button>
+            </a>
 
             <p class="mt-xl text-center font-body-md text-body-md text-on-surface-variant">
                 Belum punya akun? <a href="/register" class="text-secondary font-bold hover:underline">Daftar sekarang</a>

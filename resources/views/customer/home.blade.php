@@ -16,10 +16,6 @@
                 <button class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative nav-link active-nav" onclick="switchTab('catalog')" title="Katalog">
                     <span class="material-symbols-outlined text-secondary">grid_view</span>
                 </button>
-                <button class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative" onclick="switchTab('wishlist')" title="Rak Pribadi">
-                    <span class="material-symbols-outlined text-on-surface-variant">shopping_bag</span>
-                    <span class="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 bg-secondary text-white text-[10px] rounded-full" id="wishlist-badge">{{ auth()->user()->wishlistItems()->count() }}</span>
-                </button>
                 <a href="/cart" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-surface-container-high transition-all relative" title="Keranjang">
                     <span class="material-symbols-outlined text-on-surface-variant">shopping_cart</span>
                     <span class="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 bg-secondary text-white text-[10px] rounded-full" id="cart-badge">{{ auth()->user()->cartItems()->count() }}</span>
@@ -66,14 +62,6 @@
                     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden card-hover transition-all cursor-pointer flex flex-col h-full product-card" data-category="{{ $item->category->name ?? '' }}">
                         <div class="relative h-48 w-full" onclick="openDetail('{{ $item->id }}', '{{ $item->name }}', {{ $item->price_per_day }}, '{{ $item->description }}', '{{ $item->image ?? '' }}')">
                             <img alt="{{ $item->name }}" class="w-full h-full object-cover" src="{{ $item->image ?? 'https://placehold.co/400x300?text=' . urlencode($item->name) }}"/>
-                            <div class="absolute top-sm right-sm bg-white/80 p-1 rounded-full shadow-sm">
-                                <form method="POST" action="{{ route('wishlist.add', $item->id) }}" class="inline" onclick="event.stopPropagation()">
-                                    @csrf
-                                    <button type="submit" class="p-1 text-on-surface-variant hover:text-error transition-colors" title="Tambah ke Rak Pribadi" aria-label="Tambah ke Rak Pribadi">
-                                        <span class="material-symbols-outlined text-base">{{ auth()->check() && auth()->user()->wishlistItems()->where('item_id', $item->id)->exists() ? 'favorite' : 'favorite_border' }}</span>
-                                    </button>
-                                </form>
-                            </div>
                         </div>
                         <div class="p-md flex flex-col flex-1">
                             <h3 class="text-label-md font-bold text-primary mb-xs line-clamp-1">{{ $item->name }}</h3>
@@ -105,15 +93,6 @@
             </div>
         </div>
 
-        <div class="tab-pane hidden" id="tab-wishlist">
-            <h2 class="text-headline-md font-headline-md text-primary mb-md">Rak Pribadi Anda</h2>
-            <div class="bg-surface-container border border-outline-variant rounded-xl p-xl flex flex-col items-center justify-center text-center opacity-60">
-                <span class="material-symbols-outlined text-[64px] mb-md text-on-surface-variant">shopping_basket</span>
-                <h3 class="text-headline-sm font-bold text-primary">Rak Anda Masih Kosong</h3>
-                <p class="text-body-md text-on-surface-variant max-w-sm">Jelajahi katalog dan simpan barang yang ingin Anda sewa di sini untuk akses cepat.</p>
-                <button class="mt-lg px-lg py-sm bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer shadow-md" onclick="switchTab('catalog')">Lihat Katalog</button>
-            </div>
-        </div>
     </section>
 </main>
 
@@ -227,26 +206,16 @@
 
     function switchTab(tabId) {
         document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
-        document.getElementById('tab-' + tabId).classList.remove('hidden');
+        const target = document.getElementById('tab-' + tabId);
+        if (target) target.classList.remove('hidden');
         const catalogIcon = document.querySelector('.nav-link[onclick*="switchTab(\'catalog\'"] .material-symbols-outlined');
-    const wishlistIcon = document.querySelector('button[onclick*="switchTab(\'wishlist\'"] .material-symbols-outlined');
-    if (tabId === 'wishlist') {
-        if (catalogIcon) catalogIcon.classList.remove('text-secondary');
-        if (wishlistIcon) wishlistIcon.classList.add('text-secondary');
-        const sn = document.getElementById('side-nav');
-        if (sn) { sn.classList.add('lg:hidden'); sn.classList.remove('lg:flex'); }
-    } else {
-        if (catalogIcon) catalogIcon.classList.add('text-secondary');
-        if (wishlistIcon) wishlistIcon.classList.remove('text-secondary');
-        const sn = document.getElementById('side-nav');
-        if (sn) { sn.classList.remove('lg:hidden'); sn.classList.add('lg:flex'); }
-    }
-    }
-
-    // Check URL param for wishlist tab
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('tab') === 'wishlist') {
-        switchTab('wishlist');
+        if (catalogIcon) {
+            if (tabId === 'catalog') {
+                catalogIcon.classList.add('text-secondary');
+            } else {
+                catalogIcon.classList.remove('text-secondary');
+            }
+        }
     }
 
     function filterCategory(category, btn) {
